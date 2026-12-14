@@ -14,9 +14,20 @@ jobs:
           gradle-version: 8.9
       - name: Build APK and AAB
         run: gradle assembleRelease bundleRelease --no-daemon
+      - name: Sign APKs
+        run: |
+          keytool -genkeypair -keystore ci.jks -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Acme Mobile"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          mkdir -p signed
+          for f in $(find . -path "*outputs/apk/release/*-unsigned.apk"); do
+            out="signed/$(basename "$f" -unsigned.apk)-signed.apk"
+            $BT/apksigner sign --ks ci.jks --ks-key-alias key --ks-pass pass:android123 --key-pass pass:android123 --out "$out" "$f"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-aab
-          path: |
-            **/build/outputs/apk/**/*.apk
-            **/build/outputs/bundle/**/*.aab
+          name: signed-apk
+          path: signed/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: "**/build/outputs/bundle/**/*.aab"
