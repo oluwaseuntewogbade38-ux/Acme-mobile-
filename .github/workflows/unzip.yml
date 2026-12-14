@@ -1,18 +1,23 @@
 name: Unzip Project
-on: [workflow_dispatch]
+on: workflow_dispatch
 permissions:
   contents: write
-  workflows: write
 jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          unzip -o "acme-mobile-v1.0.0-apk-aab-project.zip"
-          rm -f "acme-mobile-v1.0.0-apk-aab-project.zip"
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
+      - name: Extract project zip
+        run: |
+          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP" ]; then echo "No zip found in repo root"; exit 1; fi
+          echo "Extracting $ZIP"
+          unzip -o "$ZIP" -x ".github/*"
+          rm -f "$ZIP"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract Android project"
+          git commit -m "Extract Android project" || echo "Nothing to commit"
           git push
